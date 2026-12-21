@@ -1,0 +1,10 @@
+# Keep the build context small and free of local state (the image builds from source).
+node_modules
+.next
+apps/*/.next
+.data
+.vercel
+test-results
+playwright-report
+.env
+.env.local

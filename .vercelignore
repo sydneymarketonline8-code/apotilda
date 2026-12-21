@@ -1,0 +1,15 @@
+# Local secrets: configuration comes from Vercel's environment, never from the upload.
+.env
+.env.local
+
+# Embedded development database (PGlite) and local build output.
+.data
+.next
+apps/*/.next
+node_modules
+
+# Tests and reports are not part of the deployed app.
+e2e
+test-results
+playwright-report
+axe-report.txt

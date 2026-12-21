@@ -1,0 +1,32 @@
+{
+  "name": "pharmacy-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "npm run db:setup -w @app/shop && npm run db:setup -w @app/care",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @app/shop && npm run build -w @app/care",
+    "start": "node scripts/start.mjs",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/shop --noEmit && tsc -p apps/care --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "brand:assets": "tsx packages/ui/scripts/build-brand-assets.ts",
+    "share": "node scripts/share.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0",
+    "@playwright/test": "^1.55.0",
+    "@axe-core/playwright": "^4.10.0",
+    "eslint": "^9.30.0",
+    "eslint-config-next": "^16.0.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript-eslint": "^8.76.0",
+    "sharp": "^0.35.0"
+  }
+}

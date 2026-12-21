@@ -1,0 +1,10 @@
+import { NextResponse } from "next/server";
+import { destroySession } from "@/server/auth";
+import { assertSameOrigin } from "@/server/security";
+
+export async function POST(req: Request) {
+  const csrf = assertSameOrigin(req);
+  if (csrf) return csrf;
+  await destroySession("customer");
+  return NextResponse.redirect(new URL("/", req.headers.get("origin") ?? req.url), 303);
+}

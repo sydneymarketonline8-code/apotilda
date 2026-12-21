@@ -1,0 +1,32 @@
+# Production-like topology for local verification. Two separate databases: the care
+# database holds health data and must live in a § 393 SGB V / BSI C5 compliant environment.
+# NOTE: the containers refuse to start until real providers replace the mocks (DEPLOYMENT.md).
+services:
+  shop-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: shop, POSTGRES_USER: shop, POSTGRES_PASSWORD: "${SHOP_DB_PASSWORD:?set SHOP_DB_PASSWORD}" }
+    volumes: [shop-db:/var/lib/postgresql/data]
+  care-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: care, POSTGRES_USER: care, POSTGRES_PASSWORD: "${CARE_DB_PASSWORD:?set CARE_DB_PASSWORD}" }
+    volumes: [care-db:/var/lib/postgresql/data]
+  care:
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { APP: care } }
+    env_file: .env
+    environment:
+      CARE_DATABASE_URL: postgres://care:${CARE_DB_PASSWORD}@care-db:5432/care
+      SHOP_INTERNAL_URL: http://shop:3000
+    depends_on: [care-db]
+    volumes: [care-files:/app/apps/care/.data/care-files]
+  shop:
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { APP: shop } }
+    env_file: .env
+    environment:
+      SHOP_DATABASE_URL: postgres://shop:${SHOP_DB_PASSWORD}@shop-db:5432/shop
+      CARE_INTERNAL_URL: http://care:3000
+    depends_on: [shop-db, care]
+    ports: ["3100:3000"]
+volumes:
+  shop-db: {}
+  care-db: {}
+  care-files: {}
