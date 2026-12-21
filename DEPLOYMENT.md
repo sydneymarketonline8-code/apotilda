@@ -37,6 +37,27 @@ system and the placeholder-assortment notice is on every page. The licence gate,
 store is indexable**: set `robots.txt` to disallow everything again if it should stay out of
 search engines until the real assortment is loaded.
 
+## Automatic deployment from GitHub
+
+Both services deploy themselves from <https://github.com/sydneymarketonline8-code/apotilda>:
+a push to `main` builds the shop on Vercel and `care` on Railway (D54). A push to any other
+branch builds a Vercel preview and leaves `care` alone — the live site keeps the `main` build.
+
+| | |
+| --- | --- |
+| Connect | `vercel git connect <repo-url>`, `railway service source connect --repo <owner/repo> --branch main --service care` |
+| Disconnect | `vercel git disconnect`, `railway service source disconnect --service care` |
+| Watch a build | `vercel inspect <url>`, `railway logs --service care --build` |
+
+The manual commands still work and still deploy the **working tree**, not the last commit:
+`vercel deploy --prod` and `railway up --service care --ci`. Use them for a hotfix from a
+machine whose work is not yet pushed; otherwise prefer a push, so what is live is a commit
+somebody can look up.
+
+Neither platform reads the repository for its configuration: environment variables, regions,
+domains and the `RAILPACK_*`/`NIXPACKS_*` build commands stay in the two dashboards, so a
+pull request can change the code but not the secrets.
+
 **Deploying a change touches both apps.** They share `packages/core`, so a change there is
 only live once the shop is deployed to Vercel *and* `care` to Railway; a mismatch shows up as
 checkout rejecting a cart the catalogue accepted. Apply database migrations before deploying
