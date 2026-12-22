@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { brandName, getConfig } from "@pharmacy/core";
+import { gatePassword } from "@pharmacy/core/access-gate";
 import { SiteChrome } from "@pharmacy/ui/Chrome";
 import { getChromeData } from "@/server/chrome";
 import "./globals.css";
@@ -12,6 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = brandName(cfg);
   return {
     metadataBase: new URL(cfg.SHOP_URL),
+    // Gated means private: a page behind the gate must not be indexed even if a
+    // crawler is handed the password or a page escapes the gate (D56).
+    ...(gatePassword(process.env) ? { robots: { index: false, follow: false } } : {}),
     title: { default: `${brand} – Online Shop`, template: `%s | ${brand}` },
     description: "Shop online: a wide range, fair prices and fast delivery.",
   };

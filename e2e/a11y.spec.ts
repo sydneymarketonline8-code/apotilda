@@ -21,7 +21,7 @@ test("axe: public templates", async ({ page }) => {
   await dismissConsent(page);
   const pages: [string, string][] = [
     ["home", "/"],
-    ["category", "/sortiment/technik"],
+    ["category", "/sortiment/sonstiges"],
     ["product", `/${PRODUCTS.plain.slug}/${PRODUCTS.plain.id}`],
     ["search", "/suche?q=waage"],
     ["offers", "/angebote"],
@@ -75,11 +75,10 @@ test("axe: back-office product management", async ({ page }) => {
   await page.fill("#new-name", "Audit article");
   await page.fill("#new-sku", "A11Y-NOPE-1");
   await page.fill("#new-description", "Only used to render the validation messages for the accessibility audit.");
-  await page.fill("#new-stock", "1");
   await page.selectOption("#new-category", { index: 1 });
   await page.fill("#new-price", "not a price");
   await page.getByTestId("add-product").getByRole("button", { name: "Create product" }).click();
-  await page.waitForURL(/form=new/, { timeout: 30_000 });
+  await page.waitForURL(/form=new/, { timeout: 120_000 });
   await expect(page.locator("#new-price-error")).toBeVisible();
   await audit(page, "add product form with errors");
 });

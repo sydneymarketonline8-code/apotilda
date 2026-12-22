@@ -268,12 +268,11 @@ export default async function Products({
                           name: p.name,
                           description: p.description,
                           price: (p.priceCents / 100).toFixed(2),
-                          stock: String(p.stock),
                           category: p.categorySlug,
-                          image_url: p.imageUrl ?? "",
-                          pack_label: p.packLabel,
                           brand: p.manufacturer,
-                          max_order_quantity: String(p.maxOrderQuantity),
+                          image_url: p.imageUrl ?? "",
+                          image_url_2: p.extraImageUrls?.[0] ?? "",
+                          image_url_3: p.extraImageUrls?.[1] ?? "",
                         }
                   }
                   issues={editOpen === p.id ? issues : []}

@@ -135,7 +135,7 @@ async function seed(d: Awaited<ReturnType<typeof openDatabase<typeof schema>>>) 
     })),
   );
   await d.insert(schema.heroSlides).values(heroSeed.map((h, sort) => ({ ...h, sort })));
-  await d.insert(schema.campaigns).values({ slug: "aktionswochen", title: "Promotion weeks", text: "Placeholder promotion: selected articles from the range.", href: "/sortiment/freizeit", endsAt: new Date(Date.now() + 10 * day) });
+  await d.insert(schema.campaigns).values({ slug: "aktionswochen", title: "Promotion weeks", text: "Placeholder promotion: selected articles from the range.", href: "/sortiment/sonstiges", endsAt: new Date(Date.now() + 10 * day) });
   await d.insert(schema.coupons).values(couponSeed);
   await d.insert(schema.footnotes).values(footnoteSeed);
   await d.insert(schema.helpPages).values(helpSeed);

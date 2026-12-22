@@ -23,13 +23,25 @@ export interface ProductInputValue {
   name: string;
   description: string;
   priceCents: number;
-  stock: number;
   categorySlug: string;
   categoryName: string;
+  /** The main photo: the first slot that was filled in, or null for the drawn placeholder. */
   imageUrl: string | null;
-  packLabel: string;
+  /**
+   * The remaining photos, in the order the slots were filled (at most
+   * PRODUCT_MAX_IMAGES - 1). Absent from a CSV row, which carries one image
+   * column; absent means "leave the gallery alone", an empty list clears it.
+   */
+  extraImageUrls?: string[];
   brandName: string;
-  maxOrderQuantity: number;
+  /**
+   * Absent when the form does not manage the field (D55). Creating a product then
+   * takes the catalogue's default; editing one leaves the column as it is, so a
+   * stock figure set on the product row is not overwritten by a details edit.
+   */
+  stock?: number;
+  packLabel?: string;
+  maxOrderQuantity?: number;
 }
 
 export interface ProductInputResult {
@@ -54,6 +66,19 @@ export const PRODUCT_DESCRIPTION_MIN = 10;
 export const PRODUCT_DESCRIPTION_MAX = 2000;
 export const PRODUCT_PRICE_MAX_CENTS = 1_000_000;
 export const PRODUCT_STOCK_MAX = 100_000;
+/**
+ * What a product gets when the manual form does not ask for it (D55). The form
+ * dropped the stock, pack-size and order-limit boxes; the catalogue still has the
+ * columns, so a new product has to start somewhere sensible: available, a single
+ * item, the usual per-order limit.
+ */
+export const PRODUCT_DEFAULT_STOCK = 100;
+export const PRODUCT_DEFAULT_PACK_LABEL = "1 item";
+export const PRODUCT_DEFAULT_MAX_ORDER = 5;
+/** Photos per product: one main image plus two more (D55). */
+export const PRODUCT_MAX_IMAGES = 3;
+/** Form field names of the photo slots, main first. */
+export const PRODUCT_IMAGE_FIELDS = ["image_url", "image_url_2", "image_url_3"] as const;
 
 /**
  * Validates one product. `raw` holds the form fields as strings; anything
@@ -87,26 +112,43 @@ export function parseProductInput(raw: Record<string, string | undefined>, opts:
     bad("sku", `The article number ${sku} is already used in the catalogue. Open that product to edit it instead.`);
   }
 
-  const stockRaw = get("stock");
-  const stock = Number(stockRaw);
-  if (!/^\d+$/.test(stockRaw) || !Number.isInteger(stock) || stock > PRODUCT_STOCK_MAX)
-    bad("stock", `“${stockRaw || "empty"}” is not a valid stock figure. Expected a whole number from 0 to ${PRODUCT_STOCK_MAX.toLocaleString("en-GB")}.`);
+  // A field the caller does not send is a field it does not manage — not an empty
+  // one. Only "sent but wrong" is an error, so dropping the stock box from the form
+  // cannot silently reset a product's stock.
+  let stock: number | undefined;
+  if (raw.stock !== undefined) {
+    const stockRaw = get("stock");
+    const n = Number(stockRaw);
+    if (!/^\d+$/.test(stockRaw) || !Number.isInteger(n) || n > PRODUCT_STOCK_MAX)
+      bad("stock", `“${stockRaw || "empty"}” is not a valid stock figure. Expected a whole number from 0 to ${PRODUCT_STOCK_MAX.toLocaleString("en-GB")}.`);
+    else stock = n;
+  }
 
   const categoryRaw = get("category");
   const cat = categoryIndex(opts.categories)(categoryRaw);
   if (!cat) bad("category", categoryRaw ? `The category “${categoryRaw}” does not exist.` : "Please choose a category.");
 
-  const img = checkImageUrl(get("image_url"), parseImageHosts((opts.imageHosts ?? []).join(" ")));
-  if (img.error) bad("image_url", img.error);
-  if (img.warning) warnings.push({ field: "image_url", message: `Note: ${img.warning}` });
+  const hosts = parseImageHosts((opts.imageHosts ?? []).join(" "));
+  const photos: string[] = [];
+  for (const field of PRODUCT_IMAGE_FIELDS) {
+    const img = checkImageUrl(get(field), hosts);
+    if (img.error) bad(field, img.error);
+    if (img.warning) warnings.push({ field, message: `Note: ${img.warning}` });
+    if (img.url) photos.push(img.url);
+  }
+  // The slots close up: filling only the second one leaves a product with one
+  // photo, not an empty main image followed by a picture.
+  const [imageUrl = null, ...extraImageUrls] = photos;
 
+  let maxOrderQuantity: number | undefined;
   const maxRaw = get("max_order_quantity");
-  let maxOrderQuantity = 5;
   if (maxRaw) {
     const m = Number(maxRaw);
     if (!/^\d+$/.test(maxRaw) || m < 1 || m > 99) bad("max_order_quantity", `“${maxRaw}” is not a valid maximum (a whole number from 1 to 99).`);
     else maxOrderQuantity = m;
   }
+
+  const packLabel = raw.pack_label === undefined ? undefined : get("pack_label") || "1 item";
 
   if (issues.length) return { value: null, issues, warnings };
   return {
@@ -115,13 +157,14 @@ export function parseProductInput(raw: Record<string, string | undefined>, opts:
       name,
       description,
       priceCents: priceCents!,
-      stock,
       categorySlug: cat!.slug,
       categoryName: cat!.name,
-      imageUrl: img.url,
-      packLabel: get("pack_label") || "1 item",
+      imageUrl,
+      extraImageUrls,
       brandName: get("brand"),
-      maxOrderQuantity,
+      ...(stock === undefined ? {} : { stock }),
+      ...(packLabel === undefined ? {} : { packLabel }),
+      ...(maxOrderQuantity === undefined ? {} : { maxOrderQuantity }),
     },
     issues,
     warnings,

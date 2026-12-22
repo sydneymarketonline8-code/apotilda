@@ -50,7 +50,7 @@ test("no third-party requests before consent nor on sensitive pages after", asyn
   await page.goto("/angebote");
   expect(thirdParty, "before consent").toEqual([]);
   await page.getByRole("button", { name: "Accept", exact: true }).click();
-  for (const path of [`/${PRODUCTS.plain.slug}/${PRODUCTS.plain.id}`, "/ratgeber", "/sortiment", "/sortiment/technik", "/kasse", "/anmelden", "/konto"]) {
+  for (const path of [`/${PRODUCTS.plain.slug}/${PRODUCTS.plain.id}`, "/ratgeber", "/sortiment", "/sortiment/sonstiges", "/kasse", "/anmelden", "/konto"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
@@ -58,7 +58,7 @@ test("no third-party requests before consent nor on sensitive pages after", asyn
   // The cookieless page-view beacon is never sent from a sensitive page.
   const beacons: string[] = [];
   page.on("request", (r) => r.url().includes("/api/metrics") && beacons.push(page.url()));
-  await page.goto("/sortiment/technik");
+  await page.goto("/sortiment/sonstiges");
   await page.waitForLoadState("networkidle");
   expect(beacons).toEqual([]);
 });

@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { addWorkingDays, brandName, formatDate, formatPrice, formatUnitPrice, getConfig, PRODUCT_ID_PATTERN } from "@pharmacy/core";
 import { AddToCartButton } from "@/components/AddToCart";
 import { Availability, Breadcrumbs, PackIllustration, PriceLines, ProductGrid, Stars } from "@/components/product-bits";
+import { catalogImagePath } from "@pharmacy/core/product-csv";
+import { ProductGallery } from "@/components/ProductGallery";
 import { getBoughtTogether, getProduct, productHref } from "@/server/catalog";
 
 type Props = { params: Promise<{ slug: string; pzn: string }> };
@@ -56,6 +58,8 @@ export default async function ProductPage({ params }: Props) {
     ...(p.rating && p.rating.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.avg.toFixed(1), reviewCount: p.rating.count } } : {}),
   };
 
+  const photos = [p.imageUrl, ...(p.extraImageUrls ?? [])].filter((u): u is string => !!u);
+
   const sections = [
     ["uebersicht", "Product overview"],
     ["anwendung", "Use"],
@@ -69,7 +73,12 @@ export default async function ProductPage({ params }: Props) {
       <Breadcrumbs items={crumbs} />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr_22rem]">
         <figure className="card p-4">
-          <PackIllustration p={p} size={360} />
+          {/* One photo keeps the plain image it always had; a second one turns it into a gallery (D55). */}
+          {photos.length > 1 ? (
+            <ProductGallery images={photos.map(catalogImagePath)} alt={`${p.name} – product image`} size={360} fallback={<PackIllustration p={{ ...p, imageUrl: null }} size={360} />} />
+          ) : (
+            <PackIllustration p={p} size={360} />
+          )}
           <figcaption className="mt-2 text-center text-sm text-ink-muted">Illustration may differ</figcaption>
         </figure>
 

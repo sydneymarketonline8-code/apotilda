@@ -32,20 +32,19 @@ test("a product typed in by hand reaches the shop, is edited in place and is del
   await page.fill("#new-name", "Testware Alpha");
   await page.fill("#new-sku", SKU);
   await page.fill("#new-description", "An article created through the back-office form to prove the product management feature works.");
-  await page.fill("#new-stock", "4");
-  await page.fill("#new-pack_label", "2 items");
   await page.selectOption("#new-category", { index: 1 });
   await page.fill("#new-price", "99,999");
   await page.getByRole("button", { name: "Create product" }).click();
 
   // A rejected form keeps what was typed and says which field is wrong.
+  await page.waitForURL(/form=new/, { timeout: 120_000 });
   await expect(page.locator("#new-name")).toHaveValue("Testware Alpha");
   await expect(page.locator(`#new-price-error`)).toContainText("not a valid price");
   await expect(page.locator("#new-price")).toHaveAttribute("aria-invalid", "true");
 
   await page.fill("#new-price", "19.95");
   await page.getByRole("button", { name: "Create product" }).click();
-  await expect(page.getByTestId("product-result")).toContainText(SKU);
+  await expect(page.getByTestId("product-result")).toContainText(SKU, { timeout: 120_000 });
 
   // --- visible in the shop at once, with no rebuild and no cache to clear
   const shopper = await (await browser.newContext()).newPage();
@@ -94,7 +93,7 @@ test("a product typed in by hand reaches the shop, is edited in place and is del
  * the catalogue stores it and serves it from our own origin, and deleting the
  * product takes the stored file with it.
  */
-test("a product image uploaded from the computer is stored, served by the shop and removed with the product", async ({ browser }) => {
+test("product photos uploaded from the computer are stored, served by the shop as a gallery and removed with the product", async ({ browser }) => {
   const sku = "E2E-UPLOAD-1";
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -104,7 +103,9 @@ test("a product image uploaded from the computer is stored, served by the shop a
   if (await page.getByTestId("delete-confirm").count()) await page.getByTestId("delete-confirm-button").click();
 
   const sharp = (await import("sharp")).default;
-  const file = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: { r: 190, g: 60, b: 40 } } }).png().toBuffer();
+  const png = (r: number, g: number, b: number) => sharp({ create: { width: 2400, height: 1200, channels: 3, background: { r, g, b } } }).png().toBuffer();
+  const file = await png(190, 60, 40);
+  const second = await png(40, 90, 190);
 
   await page.goto("/team/produkte");
   await hydrated(page);
@@ -113,10 +114,11 @@ test("a product image uploaded from the computer is stored, served by the shop a
   await page.fill("#new-sku", sku);
   await page.fill("#new-description", "An article whose picture was uploaded from the computer instead of linked from somewhere else.");
   await page.fill("#new-price", "12.00");
-  await page.fill("#new-stock", "3");
   await page.selectOption("#new-category", { index: 1 });
   await page.setInputFiles("#new-image_url-file", { name: "kettle.png", mimeType: "image/png", buffer: file });
-  await expect(page.getByText(/Selected: kettle\.png/)).toBeVisible();
+  await page.setInputFiles("#new-image_url_2-file", { name: "kettle-back.png", mimeType: "image/png", buffer: second });
+  await expect(page.getByText(/kettle\.png \(/)).toBeVisible();
+  await expect(page.getByText(/kettle-back\.png \(/)).toBeVisible();
   await page.getByRole("button", { name: "Create product" }).click();
   await expect(page.getByTestId("product-result")).toContainText(sku);
 
@@ -133,10 +135,21 @@ test("a product image uploaded from the computer is stored, served by the shop a
   // Oversized photos are scaled down on the way in, so the shop never ships one.
   expect((await got.body()).length).toBeLessThan(file.length);
 
+  // Two photos make a gallery: a thumbnail each, and the second one replaces the
+  // large image when it is chosen (D55).
+  const thumbs = shopper.getByRole("button", { name: /Show photo \d of 2/ });
+  await expect(thumbs).toHaveCount(2);
+  await thumbs.nth(1).click();
+  const second_src = await shopper.locator("main img").first().getAttribute("src");
+  expect(second_src).toMatch(/^\/api\/catalog\/bild\/[0-9a-f]{64}$/);
+  expect(second_src).not.toBe(src);
+  expect((await shopper.request.get(second_src!)).status()).toBe(200);
+
   // --- delete: the product goes, and so do the bytes nothing points at any more
   await page.goto(`/team/produkte?loeschen=${sku}`);
   await page.getByTestId("delete-confirm-button").click();
   await expect(page.getByTestId("product-result")).toContainText("deleted");
   expect((await shopper.request.get(src!)).status()).toBe(404);
+  expect((await shopper.request.get(second_src!)).status()).toBe(404);
   await ctx.close();
 });

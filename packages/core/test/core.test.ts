@@ -396,17 +396,15 @@ describe("mock providers in a test deployment (D37, D38)", () => {
 
 describe("single-product input from the back office (D49)", () => {
   const categories = [
-    { slug: "sortiment/haushalt", name: "Household" },
-    { slug: "sortiment/technik", name: "Technology & devices" },
+    { slug: "sortiment/pharma", name: "Pharma" },
+    { slug: "sortiment/sonstiges", name: "Other products" },
   ];
   const good = {
     name: "Travel kettle",
     description: "A small kettle for hotel rooms, 0.5 litres, with a folding handle.",
     price: "24.90",
     sku: "KETTLE-1",
-    stock: "12",
-    category: "sortiment/haushalt",
-    pack_label: "1 item",
+    category: "sortiment/sonstiges",
     brand: "Aurelan",
   };
   const parse = (over: Record<string, string> = {}, opts: Partial<Parameters<typeof parseProductInput>[1]> = {}) =>
@@ -416,11 +414,23 @@ describe("single-product input from the back office (D49)", () => {
   it("accepts a complete product and normalises its values", () => {
     const r = parse();
     expect(r.issues).toEqual([]);
-    expect(r.value).toMatchObject({ sku: "KETTLE-1", priceCents: 2490, stock: 12, categorySlug: "sortiment/haushalt", categoryName: "Household", maxOrderQuantity: 5, imageUrl: null });
+    expect(r.value).toMatchObject({ sku: "KETTLE-1", priceCents: 2490, categorySlug: "sortiment/sonstiges", categoryName: "Other products", imageUrl: null, extraImageUrls: [] });
+  });
+
+  it("leaves out what the form does not send, so an edit cannot reset it (D55)", () => {
+    // The form dropped the stock, pack-size and order-limit boxes: absent must mean
+    // "not managed here", never "set it to zero".
+    const r = parse();
+    expect(r.value).not.toHaveProperty("stock");
+    expect(r.value).not.toHaveProperty("packLabel");
+    expect(r.value).not.toHaveProperty("maxOrderQuantity");
+    // A caller that does send them — the CSV importer — is still validated.
+    expect(parse({ stock: "12", pack_label: "2 items", max_order_quantity: "3" }).value).toMatchObject({ stock: 12, packLabel: "2 items", maxOrderQuantity: 3 });
+    expect(fields(parse({ stock: "-1" }))).toEqual(["stock"]);
   });
 
   it("takes the category by name as well as by slug, as the CSV importer does", () => {
-    expect(parse({ category: "Technology & devices" }).value?.categorySlug).toBe("sortiment/technik");
+    expect(parse({ category: "Pharma" }).value?.categorySlug).toBe("sortiment/pharma");
     expect(fields(parse({ category: "Garden furniture" }))).toEqual(["category"]);
   });
 
@@ -433,7 +443,7 @@ describe("single-product input from the back office (D49)", () => {
   });
 
   it("reports every problem at once instead of one per round trip", () => {
-    expect(fields(parse({ name: "x", description: "too short", price: "free", stock: "-1", category: "" })).sort()).toEqual(["category", "description", "name", "price", "stock"]);
+    expect(fields(parse({ name: "x", description: "too short", price: "free", category: "" })).sort()).toEqual(["category", "description", "name", "price"]);
   });
 
   it("refuses an article number that is already in the catalogue when creating", () => {
@@ -451,10 +461,19 @@ describe("single-product input from the back office (D49)", () => {
     expect(fields(parse({ image_url: "ftp://bilder.example/bild.jpg" }))).toEqual(["image_url"]);
   });
 
-  it("defaults the pack size and the order limit", () => {
-    const r = parse({ pack_label: "", max_order_quantity: "" });
-    expect(r.value).toMatchObject({ packLabel: "1 item", maxOrderQuantity: 5 });
+  it("defaults the pack size when the caller sends the field but leaves it empty", () => {
+    expect(parse({ pack_label: "" }).value).toMatchObject({ packLabel: "1 item" });
     expect(fields(parse({ max_order_quantity: "100" }))).toEqual(["max_order_quantity"]);
+  });
+
+  it("takes up to three photos and closes the gaps between the slots (D55)", () => {
+    const a = "https://bilder.example/a.jpg";
+    const b = "https://bilder.example/b.jpg";
+    expect(parse({ image_url: a, image_url_3: b }).value).toMatchObject({ imageUrl: a, extraImageUrls: [b] });
+    expect(parse({ image_url_2: b }).value).toMatchObject({ imageUrl: b, extraImageUrls: [] });
+    expect(parse({}).value).toMatchObject({ imageUrl: null, extraImageUrls: [] });
+    // Each slot reports its own problem, so the form can mark the right one.
+    expect(fields(parse({ image_url_2: "ftp://bilder.example/b.jpg" }))).toEqual(["image_url_2"]);
   });
 });
 
@@ -478,8 +497,8 @@ describe("uploaded product images (D53)", () => {
 
   it("accepts an upload as a product image with no host warning: we stored those bytes ourselves", () => {
     const r = parseProductInput(
-      { name: "Kettle", description: "A kettle for the kitchen, 1.7 litres.", price: "24,90", stock: "5", category: "sortiment/haushalt", sku: "KETTLE-9", image_url: path },
-      { categories: [{ slug: "sortiment/haushalt", name: "Household" }], existingSkus: [], imageHosts: ["https://bilder.example"], mode: "create" },
+      { name: "Kettle", description: "A kettle for the kitchen, 1.7 litres.", price: "24,90", category: "sortiment/sonstiges", sku: "KETTLE-9", image_url: path },
+      { categories: [{ slug: "sortiment/sonstiges", name: "Other products" }], existingSkus: [], imageHosts: ["https://bilder.example"], mode: "create" },
     );
     expect(r.issues).toEqual([]);
     expect(r.warnings).toEqual([]);

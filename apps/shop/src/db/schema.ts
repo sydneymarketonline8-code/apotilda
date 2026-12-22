@@ -48,6 +48,9 @@ export const products = pgTable(
     properties: jsonb("properties").$type<string[]>().notNull().default([]),
     suitableFor: jsonb("suitable_for").$type<string[]>().notNull().default([]),
     imageUrl: text("image_url"), // optional product photo; null falls back to the drawn pack illustration
+    // Further photos shown beside the main one on the product page (D55); at most
+    // PRODUCT_MAX_IMAGES - 1 of them. Empty is the normal case.
+    extraImageUrls: jsonb("extra_image_urls").$type<string[]>().notNull().default([]),
     salesRank: integer("sales_rank").notNull().default(0),
     isNew: boolean("is_new").notNull().default(false),
     couponEligibleTeaser: boolean("coupon_teaser").notNull().default(false),

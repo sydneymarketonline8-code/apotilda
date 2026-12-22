@@ -18,16 +18,13 @@ export const ROOT_CATEGORY = "sortiment";
 export const rootCategories = [{ slug: ROOT_CATEGORY, name: "Shop" }];
 
 /**
- * Placeholder categories. They carry no claim about the assortment and are meant to be
- * renamed (or replaced) once the real category tree is known — see GO-LIVE.md.
+ * The two categories the shop sells in (D55): pharmacy articles and everything
+ * else. They replaced six placeholder categories, so the owner sorts a product
+ * into one of two obvious boxes instead of inventing a tree first.
  */
 export const subCategories: { parent: string; slug: string; name: string }[] = [
-  ["haushalt", "Household"],
-  ["koerperpflege", "Personal care"],
-  ["technik", "Technology & devices"],
-  ["freizeit", "Leisure & travel"],
-  ["lebensmittel", "Food & drink"],
-  ["sonstiges", "Other"],
+  ["pharma", "Pharma"],
+  ["sonstiges", "Other products"],
 ].map(([slug, name]) => ({ parent: ROOT_CATEGORY, slug: slug!, name: name! }));
 
 export const brandSeed = [
@@ -68,12 +65,12 @@ export interface FamilySeed {
  * cart and the cold-chain rules can be exercised before the real assortment is loaded.
  */
 export const families: FamilySeed[] = [
-  { key: "kuehlflora", name: "Quivra Fresh Capsules", brand: "quivra", category: "lebensmittel", flags: { coldChain: true }, sizes: [{ amount: 30, unit: "St", label: "30 items", price: 2490, ref: 2790 }], refType: "UVP", description: "Placeholder article for refrigerated delivery. Store chilled (2–8 °C); sent refrigerated only.", properties: ["needs refrigeration", "vegan"], rank: 15 },
-  { key: "augentropfen", name: "Tessaro Care Drops Sensitive", brand: "tessaro", category: "koerperpflege", sizes: [{ amount: 10, unit: "ml", label: "10 ml", price: 899, ref: 1095 }], refType: "UVP", description: "Placeholder article showing how a small bottle of a care product is presented.", properties: ["no preservatives"], rank: 11, isNew: true },
-  { key: "reiseset", name: "Aurelan Travel Set Basic", brand: "aurelan", category: "freizeit", sizes: [{ amount: 1, unit: "St", label: "1 item", price: 1999, ref: 2499 }], refType: "UVP", description: "Placeholder set of several small parts in a bag, as an example of a bundle.", isSet: true, rank: 14 },
-  { key: "teststreifen", name: "Tessaro Replacement Filters", brand: "tessaro", category: "technik", sizes: [{ amount: 50, unit: "St", label: "50 items", price: 1890 }, { amount: 100, unit: "St", label: "100 items", price: 3290 }], description: "Placeholder accessory in two pack sizes, as an example of a consumable.", rank: 18 },
-  { key: "blutdruck", name: "Tessaro Digital Scale", brand: "tessaro", category: "technik", sizes: [{ amount: 1, unit: "St", label: "1 item", price: 3999, ref: 4999 }], refType: "UVP", description: "Placeholder device with a large display, as an example of a higher-priced article.", rank: 10, isNew: true },
-  { key: "elektrolyt", name: "Aurelan Drink Powder Lemon", brand: "aurelan", category: "lebensmittel", sizes: [{ amount: 10, unit: "St", label: "10 items", price: 495 }], description: "Placeholder article as an example of an inexpensive multi-pack.", isNew: true, rank: 27 },
+  { key: "kuehlflora", name: "Quivra Fresh Capsules", brand: "quivra", category: "sonstiges", flags: { coldChain: true }, sizes: [{ amount: 30, unit: "St", label: "30 items", price: 2490, ref: 2790 }], refType: "UVP", description: "Placeholder article for refrigerated delivery. Store chilled (2–8 °C); sent refrigerated only.", properties: ["needs refrigeration", "vegan"], rank: 15 },
+  { key: "augentropfen", name: "Tessaro Care Drops Sensitive", brand: "tessaro", category: "sonstiges", sizes: [{ amount: 10, unit: "ml", label: "10 ml", price: 899, ref: 1095 }], refType: "UVP", description: "Placeholder article showing how a small bottle of a care product is presented.", properties: ["no preservatives"], rank: 11, isNew: true },
+  { key: "reiseset", name: "Aurelan Travel Set Basic", brand: "aurelan", category: "sonstiges", sizes: [{ amount: 1, unit: "St", label: "1 item", price: 1999, ref: 2499 }], refType: "UVP", description: "Placeholder set of several small parts in a bag, as an example of a bundle.", isSet: true, rank: 14 },
+  { key: "teststreifen", name: "Tessaro Replacement Filters", brand: "tessaro", category: "sonstiges", sizes: [{ amount: 50, unit: "St", label: "50 items", price: 1890 }, { amount: 100, unit: "St", label: "100 items", price: 3290 }], description: "Placeholder accessory in two pack sizes, as an example of a consumable.", rank: 18 },
+  { key: "blutdruck", name: "Tessaro Digital Scale", brand: "tessaro", category: "sonstiges", sizes: [{ amount: 1, unit: "St", label: "1 item", price: 3999, ref: 4999 }], refType: "UVP", description: "Placeholder device with a large display, as an example of a higher-priced article.", rank: 10, isNew: true },
+  { key: "elektrolyt", name: "Aurelan Drink Powder Lemon", brand: "aurelan", category: "sonstiges", sizes: [{ amount: 10, unit: "St", label: "10 items", price: 495 }], description: "Placeholder article as an example of an inexpensive multi-pack.", isNew: true, rank: 27 },
 ];
 
 /** Placeholder search synonyms: everyday words mapped to the placeholder assortment. */
@@ -93,11 +90,11 @@ export const synonymSeed: [string, string][] = [
 
 /** Placeholder term-to-category shortcuts for the search. */
 export const termToCategory: Record<string, string> = {
-  scale: "sortiment/technik",
-  filter: "sortiment/technik",
-  "travel set": "sortiment/freizeit",
-  "drink powder": "sortiment/lebensmittel",
-  "care drops": "sortiment/koerperpflege",
+  scale: "sortiment/sonstiges",
+  filter: "sortiment/sonstiges",
+  "travel set": "sortiment/sonstiges",
+  "drink powder": "sortiment/sonstiges",
+  "care drops": "sortiment/sonstiges",
 };
 
 export const popularSearchSeed = ["Digital scale", "Replacement filters", "Travel set", "Drink powder", "Care drops", "Fresh capsules"];

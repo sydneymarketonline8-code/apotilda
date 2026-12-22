@@ -1,4 +1,5 @@
-import { ProductImageField } from "./ProductImageField";
+import { PRODUCT_DEFAULT_STOCK } from "@pharmacy/core/product-input";
+import { ProductImageFields } from "./ProductImageField";
 
 /**
  * The one form behind "add a product" and "edit product" (D49). Both post to a
@@ -7,6 +8,11 @@ import { ProductImageField } from "./ProductImageField";
  *
  * On edit the article number is shown but not editable: it is the product's
  * identity, so an edit updates the existing row and can never create a second.
+ *
+ * Stock, pack size and the per-order limit are deliberately not here (D55):
+ * stock is kept up to date on the product row in the list, and the other two
+ * keep the catalogue's defaults. A field this form does not send is a field the
+ * catalogue leaves alone, so an edit cannot reset them.
  */
 
 export interface ProductIssue {
@@ -19,12 +25,11 @@ export interface ProductFormDefaults {
   name?: string;
   description?: string;
   price?: string;
-  stock?: string;
   category?: string;
-  image_url?: string;
-  pack_label?: string;
   brand?: string;
-  max_order_quantity?: string;
+  image_url?: string;
+  image_url_2?: string;
+  image_url_3?: string;
 }
 
 export function ProductForm({
@@ -100,7 +105,7 @@ export function ProductForm({
         {err("description")}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor={fid("price")} className="label">
             Price (€) <span aria-hidden="true">*</span>
@@ -108,30 +113,6 @@ export function ProductForm({
           <input id={fid("price")} name="price" inputMode="decimal" className="field" required defaultValue={defaults.price ?? ""} {...aria("price")} />
           {err("price")}
         </div>
-        <div>
-          <label htmlFor={fid("stock")} className="label">
-            Stock <span aria-hidden="true">*</span>
-          </label>
-          <input id={fid("stock")} name="stock" type="number" min={0} max={100000} className="field" required defaultValue={defaults.stock ?? "0"} {...aria("stock")} />
-          {err("stock")}
-        </div>
-        <div>
-          <label htmlFor={fid("pack_label")} className="label">
-            Pack size
-          </label>
-          <input id={fid("pack_label")} name="pack_label" className="field" placeholder="1 item" defaultValue={defaults.pack_label ?? ""} {...aria("pack_label")} />
-          {err("pack_label")}
-        </div>
-        <div>
-          <label htmlFor={fid("max_order_quantity")} className="label">
-            Max per order
-          </label>
-          <input id={fid("max_order_quantity")} name="max_order_quantity" type="number" min={1} max={99} className="field" defaultValue={defaults.max_order_quantity ?? "5"} {...aria("max_order_quantity")} />
-          {err("max_order_quantity")}
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={fid("category")} className="label">
             Category <span aria-hidden="true">*</span>
@@ -156,16 +137,15 @@ export function ProductForm({
         </div>
       </div>
 
-      <ProductImageField
-        id={fid("image_url")}
-        defaultValue={defaults.image_url ?? ""}
-        describedBy={errFor("image_url") ? `${fid("image_url")}-error` : undefined}
-        fileError={errFor("image_file")}
-      />
-      {err("image_url")}
+      <ProductImageFields idPrefix={idPrefix} defaults={[defaults.image_url ?? "", defaults.image_url_2 ?? "", defaults.image_url_3 ?? ""]} issues={issues} />
 
       <div>
         <button className="btn btn-primary">{submitLabel}</button>
+        <p className="hint mt-2">
+          {mode === "create"
+            ? `A new product starts with ${PRODUCT_DEFAULT_STOCK} in stock; change that on the product row in the list below.`
+            : "Stock is changed on the product row above, not in this form."}
+        </p>
       </div>
     </form>
   );

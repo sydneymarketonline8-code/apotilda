@@ -34,8 +34,10 @@ Both apps run with `NODE_ENV=production` and `ALLOW_MOCK_PROVIDERS=true`, so the
 mocks (payment, shipping, e-mail) serve traffic (D37/D38). The footer lists every simulated
 system and the placeholder-assortment notice is on every page. The licence gate, the
 "Testbetrieb" banner and the blanket `noindex` are gone with the pharmacy model, so **the
-store is indexable**: set `robots.txt` to disallow everything again if it should stay out of
-search engines until the real assortment is loaded.
+deployment is behind the access gate** (D56): `SITE_PASSWORD` is set on both services, so
+every request is answered with an HTTP Basic challenge until the password is given,
+`robots.txt` disallows everything and every page carries `noindex`. Clearing the variable
+on both services — and only that — makes the site public again.
 
 ## Automatic deployment from GitHub
 

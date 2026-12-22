@@ -92,23 +92,25 @@ whatever this machine holds (D52).
 
 | What | How |
 | --- | --- |
-| **Add a product** | *Add a product* opens the form: name, description, price, category, stock and a picture, plus pack size, brand and the per-order limit. Saving puts it in the shop at once (D49) |
+| **Add a product** | *Add a product* opens the form: name, article number, description, price, category, brand and up to three photos. Saving puts it in the shop at once (D49). A new product starts with 100 in stock |
 | **Edit a product** | *Edit all details* under each article in the list. The article number is read-only, so an edit always updates that product and never creates a second one (D49) |
-| **Quick price and stock** | The short form on each row of the list, for the two fields that change most often |
+| **Quick price and stock** | The short form on each row of the list, for the two fields that change most often. **Stock lives here only** — the details form does not ask for it, and never overwrites it (D55) |
 | **Delete a product** | *Delete this product …* shows what would go with it — reviews, questions, price-history entries, guide links — and only then deletes. Past orders keep their own copy of the name and price (D49) |
 | **Search** | The search box matches the product name or the article number |
 
 ### Product images
 
-The picture can come either way, and both are previewed before saving:
+Up to **three photos per product** (D55). The first is the one shown in listings and
+search results; the others appear as a gallery on the product page. Each slot takes a
+file or a link, and both are previewed before saving:
 
 | Where it comes from | What happens |
 | --- | --- |
 | **A file on this computer** | Choose it with the file picker. The shop checks the file's own bytes (not what the browser calls it), accepts JPEG, PNG, WebP, AVIF and GIF up to 4 MB, re-encodes it to WebP at most 1600 px on the long edge — which drops the camera metadata, GPS included — and stores it in the catalogue, served from our own address at `/api/catalog/bild/<hash>` (D53) |
 | **A link to an image** | Paste a direct https link. The browser never contacts that host: the storefront loads it through our image proxy, which only fetches from the hosts in `IMAGE_CDN_HOSTS` (D36). A host outside that list is saved with a warning, and the picture stays blank until the host is added |
 
-A chosen file wins over a pasted link. Uploading the same picture twice stores it once, and
-deleting a product removes any stored picture nothing else points at.
+In a slot that has both, the uploaded file wins. Uploading the same picture twice stores it
+once, and deleting a product removes any stored picture nothing else points at.
 Every create, edit and delete is written to the audit trail.
 
 ### Bulk product import (CSV)
@@ -133,7 +135,7 @@ export rarely needs renaming. Unknown columns are ignored and listed as a note.
 | `price` (preis, price_eur, vk) | yes | euro amount, comma or dot: `4,99`, `1.234,50`; > 0,00 and ≤ 10.000,00 |
 | `sku` (artikelnummer, artnr, id, pzn) | yes | 3–40 of `A–Z 0–9 . - _`; unique in the file and not yet in the catalogue (the import never overwrites) |
 | `stock` (bestand, stock_quantity, menge) | yes | whole number ≥ 0, ≤ 100.000 |
-| `category` (kategorie, category_slug) | yes | slug or name of an existing sub-category, e.g. `sortiment/haushalt` or `Household` |
+| `category` (kategorie, category_slug) | yes | slug or name of an existing sub-category, e.g. `sortiment/pharma` or `Other products` |
 | `image_url` (bild_url, image, bild) | no | full `https` URL of an image; empty gives the drawn placeholder |
 | `pack_label` (packungsgroesse, packung) | no | e.g. `20 items`, `100 ml` (default `1 item`); the unit price is derived from it |
 | `brand` (marke, hersteller) | no | text; an unknown brand is created |

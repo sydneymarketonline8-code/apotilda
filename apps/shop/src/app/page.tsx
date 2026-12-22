@@ -127,13 +127,13 @@ export default async function HomePage() {
       {/* 5: seasonal topics */}
       <section aria-labelledby="season">
         <h2 id="season" className="mb-3 text-xl font-bold">
-          Seasonal topics
+          Browse the shop
         </h2>
         <ul className="grid gap-3 md:grid-cols-3">
           {[
-            { t: "Technology & devices", d: "Devices and accessories for everyday use.", h: "/sortiment/technik" },
-            { t: "Leisure & travel", d: "Everything for the journey.", h: "/sortiment/freizeit" },
-            { t: "Food & drink", d: "Supplies for the household.", h: "/sortiment/lebensmittel" },
+            { t: "Pharma", d: "Pharmacy articles from our range.", h: "/sortiment/pharma" },
+            { t: "Other products", d: "Everything else from our range.", h: "/sortiment/sonstiges" },
+            { t: "Offers", d: "Reduced articles, while stocks last.", h: "/angebote" },
           ].map((x) => (
             <li key={x.h}>
               <Link href={x.h} className="card block h-full p-5 hover:border-primary-600">

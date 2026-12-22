@@ -28,10 +28,10 @@ defined but wired to nothing; connect it when stock should come from a merchandi
 - [ ] Impressum, AGB, Datenschutzerklärung, Widerrufsbelehrung, Barrierefreiheitserklärung finalised (remove draft notes)
 - [ ] Market surveillance authority for accessibility named
 - [ ] Ratgeber articles reviewed by a named editor (drafts never go live; the three placeholder articles are drafts and so absent from the sitemap)
-- [ ] **Real category names.** The six categories under `/sortiment` are placeholders (Haushalt, Körperpflege, Technik & Geräte, Freizeit & Reise, Lebensmittel & Getränke, Sonstiges, D43). Renaming one is a `name` change in `categories`; changing a slug also changes every product URL under it
+- [x] **Real category names.** The six placeholders were replaced by the two the owner sells in: **Pharma** (`sortiment/pharma`) and **Other products** (`sortiment/sonstiges`), D55. Adding another later is a row in `categories`; renaming one is a `name` change, while changing a slug also changes every product URL under it
 - [ ] Real product catalogue; remove the seven `DEMO-` placeholder articles and the `PLATZ-` import-test rows
 - [ ] Remove the placeholder notice in the banner once the catalogue is real (`PLACEHOLDER_CATALOGUE_NOTICE` in packages/core/src/config.ts)
-- [ ] Decide whether the store stays indexable while the assortment is still placeholder; `robots.txt` currently allows everything (D38)
+- [x] Decide whether the store stays indexable: it is **not public**. The access gate (`SITE_PASSWORD`, D56) is on, so the deployment answers only an HTTP Basic challenge, `robots.txt` disallows everything and every page is `noindex`. Opening the shop to the public means clearing that variable on Vercel and Railway — and means the assortment is then visible to anyone, with whatever licences and mandatory texts that assortment requires
 - [ ] Coupons, campaigns and hero banners re-created for the real brand
 - [ ] Regional public holidays for the shop's federal state added to the cold-chain calendar
 
@@ -55,7 +55,7 @@ defined but wired to nothing; connect it when stock should come from a merchandi
 
 ## 5. Verify after switching on
 
-- [ ] Pages indexable, robots and every sitemap served (checked 2026-12-20: 16 pages, 7 categories, 7 brands, 7 products)
+- [ ] Pages indexable, robots and every sitemap served — **only once the access gate is off** (last checked 2026-12-20, before the gate: 16 pages, 7 categories, 7 brands, 7 products)
 - [ ] Test order end to end with a real payment provider and carrier (`CHECKOUT_MODE=online`)
 - [ ] WhatsApp confirmation (`CHECKOUT_MODE=whatsapp`): the message arrives with the right items, quantities, total and delivery address, and the shop books the payment in the back office
 - [ ] A cold-chain article refuses Packstation and every warm shipping method

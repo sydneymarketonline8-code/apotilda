@@ -46,8 +46,12 @@ if (!file || !existsSync(file)) {
 }
 
 
-/** Placeholder brand and category under the single root category (D34). */
-const PLACEHOLDER = { slug: "sortiment/unzugeordnet", name: "Unassigned", brandSlug: "unzugeordnet" };
+/**
+ * Where a supplier row without a usable category lands (D34). Since D55 that is
+ * the shop's own "Other products" rather than a category of its own: a bulk
+ * import must not quietly add a category the shop does not sell in.
+ */
+const PLACEHOLDER = { slug: "sortiment/sonstiges", name: "Other products", brandSlug: "unzugeordnet", brandName: "Unassigned" };
 const UNIT_MAP: Record<string, "St" | "ml" | "g" | "l" | "kg"> = { st: "St", stk: "St", stück: "St", ml: "ml", g: "g", l: "l", kg: "kg", p: "St", set: "St", fl: "St", packung: "St" };
 
 const skipped: Record<string, number> = {};
@@ -188,7 +192,7 @@ async function main() {
 
   if (write) {
     await d.insert(schema.categories).values({ slug: PLACEHOLDER.slug, parentSlug: "sortiment", name: PLACEHOLDER.name }).onConflictDoNothing();
-    await d.insert(schema.brands).values({ slug: PLACEHOLDER.brandSlug, name: PLACEHOLDER.name }).onConflictDoNothing();
+    await d.insert(schema.brands).values({ slug: PLACEHOLDER.brandSlug, name: PLACEHOLDER.brandName }).onConflictDoNothing();
   }
 
   const started = Date.now();

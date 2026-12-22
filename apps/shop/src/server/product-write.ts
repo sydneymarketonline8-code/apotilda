@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { parseImageHosts, parsePackLabel } from "@pharmacy/core/product-csv";
-import type { ProductInputValue } from "@pharmacy/core/product-input";
+import { PRODUCT_DEFAULT_PACK_LABEL, PRODUCT_DEFAULT_STOCK, PRODUCT_DEFAULT_MAX_ORDER, type ProductInputValue } from "@pharmacy/core/product-input";
 import { db, schema } from "@/db/client";
 import { pruneUnusedUploads } from "./product-image";
 
@@ -76,10 +76,14 @@ async function freeSlug(name: string, packLabel: string, sku: string): Promise<s
 export async function insertProduct(input: ProductInputValue, changedBy: string): Promise<void> {
   const d = await db();
   const brand = await ensureBrand(input.brandName);
-  const pack = parsePackLabel(input.packLabel);
+  // The manual form no longer asks for stock, pack size and order limit (D55), so
+  // a product typed in by hand takes the defaults: in stock, a single item, the
+  // usual per-order limit. The CSV importer still sends all three.
+  const packLabel = input.packLabel ?? PRODUCT_DEFAULT_PACK_LABEL;
+  const pack = parsePackLabel(packLabel);
   await d.insert(products).values({
     id: input.sku,
-    slug: await freeSlug(input.name, input.packLabel, input.sku),
+    slug: await freeSlug(input.name, packLabel, input.sku),
     familyId: input.sku,
     name: input.name,
     brandSlug: brand.slug,
@@ -88,12 +92,13 @@ export async function insertProduct(input: ProductInputValue, changedBy: string)
     priceCents: input.priceCents,
     packAmount: pack.amount,
     packUnit: pack.unit,
-    packLabel: input.packLabel,
+    packLabel,
     flags: { coldChain: false },
-    maxOrderQuantity: input.maxOrderQuantity,
-    stock: input.stock,
+    maxOrderQuantity: input.maxOrderQuantity ?? PRODUCT_DEFAULT_MAX_ORDER,
+    stock: input.stock ?? PRODUCT_DEFAULT_STOCK,
     description: input.description,
     imageUrl: input.imageUrl,
+    extraImageUrls: input.extraImageUrls ?? [],
     active: true,
   });
   await d.insert(priceHistory).values({ productId: input.sku, priceCents: input.priceCents, validFrom: new Date(), changedBy });
@@ -111,23 +116,30 @@ export async function editProduct(id: string, input: ProductInputValue, changedB
   if (!cur) throw new Error(`Unknown article number ${id}`);
 
   const brand = await ensureBrand(input.brandName || cur.manufacturer);
-  const pack = parsePackLabel(input.packLabel);
   const set: Partial<typeof products.$inferInsert> = {
     name: input.name,
     description: input.description,
     categorySlug: input.categorySlug,
-    stock: input.stock,
     imageUrl: input.imageUrl,
-    packAmount: pack.amount,
-    packUnit: pack.unit,
-    packLabel: input.packLabel,
-    maxOrderQuantity: input.maxOrderQuantity,
     brandSlug: brand.slug,
     manufacturer: brand.name,
   };
+  // Only what the caller actually sent. The details form stopped asking for these
+  // three (D55), and a column it does not manage must not be reset by an edit —
+  // stock in particular is kept up to date from the product row beside this form.
+  if (input.extraImageUrls !== undefined) set.extraImageUrls = input.extraImageUrls;
+  if (input.stock !== undefined) set.stock = input.stock;
+  if (input.maxOrderQuantity !== undefined) set.maxOrderQuantity = input.maxOrderQuantity;
+  const packLabel = input.packLabel ?? cur.packLabel;
+  if (input.packLabel !== undefined) {
+    const pack = parsePackLabel(input.packLabel);
+    set.packAmount = pack.amount;
+    set.packUnit = pack.unit;
+    set.packLabel = input.packLabel;
+  }
   // The slug is part of the product URL. It only follows the name while nothing
   // links to the old one yet, so renaming an article does not break a shared link.
-  if (input.name !== cur.name || input.packLabel !== cur.packLabel) set.slug = await freeSlug(input.name, input.packLabel, id);
+  if (input.name !== cur.name || packLabel !== cur.packLabel) set.slug = await freeSlug(input.name, packLabel, id);
 
   if (input.priceCents !== cur.priceCents) {
     set.priceCents = input.priceCents;

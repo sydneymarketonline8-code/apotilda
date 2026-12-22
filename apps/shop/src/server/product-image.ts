@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { eq, notInArray, sql } from "drizzle-orm";
+import { eq, notInArray } from "drizzle-orm";
 import { uploadedImagePath } from "@pharmacy/core/product-csv";
 import { db, schema } from "@/db/client";
 
@@ -95,8 +95,13 @@ export async function readUploadedImage(id: string) {
  */
 export async function pruneUnusedUploads(): Promise<number> {
   const d = await db();
-  const used = await d.select({ url: products.imageUrl }).from(products).where(sql`${products.imageUrl} is not null`);
-  const ids = used.map((r) => (r.url ?? "").split("/").pop() ?? "").filter((x) => /^[0-9a-f]{64}$/.test(x));
+  // Every slot counts, the gallery included (D55): a product's second photo keeps
+  // the file alive just as its main one does, and two products may share a file.
+  const used = await d.select({ url: products.imageUrl, extra: products.extraImageUrls }).from(products);
+  const ids = used
+    .flatMap((r) => [r.url ?? "", ...(r.extra ?? [])])
+    .map((u) => u.split("/").pop() ?? "")
+    .filter((x) => /^[0-9a-f]{64}$/.test(x));
   const res = ids.length ? await d.delete(productUploads).where(notInArray(productUploads.id, ids)) : await d.delete(productUploads);
   return (res as { rowCount?: number }).rowCount ?? 0;
 }

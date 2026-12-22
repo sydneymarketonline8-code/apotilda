@@ -131,7 +131,19 @@ export async function updateProduct(fd: FormData) {
 }
 
 /** Field names the manual product form sends through to the catalogue. */
-const PRODUCT_FIELDS = ["name", "description", "price", "sku", "stock", "category", "image_url", "pack_label", "brand", "max_order_quantity"] as const;
+/**
+ * What the product form sends. Stock, pack size and the per-order limit are not
+ * in the list (D55): the catalogue leaves a field it is not sent alone, so an
+ * edit through this form cannot reset the stock figure kept on the product row.
+ */
+const PRODUCT_FIELDS = ["name", "description", "price", "sku", "category", "brand", "image_url", "image_url_2", "image_url_3"] as const;
+
+/** The photo slots, main first: form field for the file, and for the link beside it. */
+const PRODUCT_IMAGE_SLOTS = [
+  { file: "image_file", url: "image_url" },
+  { file: "image_file_2", url: "image_url_2" },
+  { file: "image_file_3", url: "image_url_3" },
+] as const;
 
 const productFields = (fd: FormData) => Object.fromEntries(PRODUCT_FIELDS.map((k) => [k, str(fd.get(k), 2000)]));
 
@@ -146,23 +158,30 @@ function productFormError(form: string, issues: { field: string; message: string
 }
 
 /**
- * Takes the chosen file, if there is one, and puts the path it is stored at into
- * the form's `image_url` (D53). An upload wins over a pasted link, because
- * picking a file is the more deliberate of the two actions; a rejected file stops
- * the save, so nobody ends up with a product that quietly has no picture.
+ * Takes the chosen files, if there are any, and puts the paths they are stored
+ * at into the matching link field (D53, D55). An upload wins over a pasted link
+ * in its own slot, because picking a file is the more deliberate of the two
+ * actions; a rejected file stops the save, so nobody ends up with a product that
+ * quietly has no picture. Files already stored stay stored — an upload that
+ * succeeded before a later slot failed is reused, not uploaded twice, because
+ * uploads are addressed by the hash of their content.
  */
-async function withUploadedImage(fd: FormData, fields: Record<string, string>, form: string, changedBy: string) {
-  const file = fd.get("image_file");
-  if (!(file instanceof File) || file.size === 0) return fields;
-  const up = await uploadProductImage(file, changedBy);
-  if (!up.ok) productFormError(form, [{ field: "image_file", message: up.message }], fields);
-  return { ...fields, image_url: up.image.path };
+async function withUploadedImages(fd: FormData, fields: Record<string, string>, form: string, changedBy: string) {
+  const out = { ...fields };
+  for (const slot of PRODUCT_IMAGE_SLOTS) {
+    const file = fd.get(slot.file);
+    if (!(file instanceof File) || file.size === 0) continue;
+    const up = await uploadProductImage(file, changedBy);
+    if (!up.ok) productFormError(form, [{ field: slot.file, message: up.message }], out);
+    out[slot.url] = up.image.path;
+  }
+  return out;
 }
 
 /** Creates one product typed in by hand. The catalogue validates; this only authorises and audits. */
 export async function createProduct(fd: FormData) {
   const s = await requireStaff("products.edit");
-  const fields = await withUploadedImage(fd, productFields(fd), "new", s.email);
+  const fields = await withUploadedImages(fd, productFields(fd), "new", s.email);
   const res = await createProductInShop(fields, s.email);
   if (!res.ok) productFormError("new", res.issues, fields);
   await audit("STAFF", s.id, "product.create", `product:${res.id}`, { name: fields.name, category: fields.category });
@@ -174,7 +193,7 @@ export async function createProduct(fd: FormData) {
 export async function editProductDetails(fd: FormData) {
   const s = await requireStaff("products.edit");
   const id = str(fd.get("id"), 40);
-  const fields = await withUploadedImage(fd, productFields(fd), `edit:${id}`, s.email);
+  const fields = await withUploadedImages(fd, productFields(fd), `edit:${id}`, s.email);
   const res = await editProductInShop(id, fields, s.email);
   if (!res.ok) productFormError(`edit:${id}`, res.issues, fields);
   await audit("STAFF", s.id, "product.edit", `product:${res.id}`, { name: fields.name, category: fields.category });

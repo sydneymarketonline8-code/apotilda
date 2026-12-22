@@ -26,6 +26,8 @@ export interface ShopProduct {
   brandSlug: string;
   description: string;
   imageUrl: string | null;
+  /** Photos beside the main one (D55); older catalogue answers may omit the field. */
+  extraImageUrls?: string[];
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
